@@ -1,5 +1,6 @@
 instances:
   UbuntuWslDev:
+    depends_on: [wsl-vpnkit]
     override: true
     username: wsluser
     password: root

@@ -1,6 +1,6 @@
 //! `WslManager` is the use-case orchestrator for WSL workflows.
 
-use std::collections::BTreeMap;
+use indexmap::IndexMap;
 
 use console::style;
 
@@ -171,15 +171,47 @@ impl WslManager {
     ///
     /// # Errors
     ///
-    /// Returns an error if the WSL environment cannot be prepared.
-    pub fn apply_all(&self, config: &Config, options: RunOptions) -> anyhow::Result<BTreeMap<String, InstanceResult>> {
+    /// Returns an error if dependencies are invalid or the WSL environment cannot be prepared.
+    pub fn apply_all(&self, config: &Config, options: RunOptions) -> anyhow::Result<IndexMap<String, InstanceResult>> {
+        let order = config.provisioning_order()?;
         self.prepare_environment(options.dry_run)?;
-        let mut results: BTreeMap<String, InstanceResult> = BTreeMap::new();
-        for (instance_name, instance) in &config.instances {
-            eprintln!("{}", style(format!("🔧 Creating '{instance_name}'...")).bold());
-            results.insert(instance_name.clone(), self.apply_instance(instance, options));
+        Ok(self.apply_ordered_instances(config, &order, options))
+    }
+
+    fn apply_ordered_instances(
+        &self,
+        config: &Config,
+        order: &[&str],
+        options: RunOptions,
+    ) -> IndexMap<String, InstanceResult> {
+        if options.dry_run {
+            eprintln!("{}", display::provisioning_plan(config, order));
         }
-        Ok(results)
+        let mut results: IndexMap<String, InstanceResult> = IndexMap::new();
+        for &instance_name in order {
+            let instance = &config.instances[instance_name];
+            let failed_dependencies: Vec<&str> = instance
+                .depends_on
+                .iter()
+                .filter(|dependency| matches!(results[dependency.as_str()].outcome, Status::Failed(_)))
+                .map(String::as_str)
+                .collect();
+            if !failed_dependencies.is_empty() {
+                let reason = format!("blocked by failed dependencies: {}", failed_dependencies.join(", "));
+                eprintln!("❌ Instance '{instance_name}' {reason}");
+                let result = InstanceResult {
+                    name: instance_name.to_string(),
+                    outcome: Status::Failed(reason),
+                    events: vec![],
+                };
+                result.log();
+                results.insert(instance_name.to_string(), result);
+                continue;
+            }
+            eprintln!("{}", style(format!("🔧 Creating '{instance_name}'...")).bold());
+            results.insert(instance_name.to_string(), self.apply_instance(instance, options));
+        }
+        results
     }
 }
 

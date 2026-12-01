@@ -18,6 +18,10 @@ macro_rules! lock_userprofile {
 struct FakeEngine {
     instance_exists: bool,
     fail_create_from_file: bool,
+    existing_instances: Vec<String>,
+    fail_create_instance: Option<String>,
+    fail_script_instance: Option<String>,
+    fail_provisioning_instance: Option<String>,
     calls: std::sync::Arc<Mutex<Vec<String>>>,
 }
 
@@ -28,6 +32,10 @@ impl FakeEngine {
             Self {
                 instance_exists,
                 fail_create_from_file,
+                existing_instances: vec![],
+                fail_create_instance: None,
+                fail_script_instance: None,
+                fail_provisioning_instance: None,
                 calls: calls.clone(),
             },
             calls,
@@ -53,7 +61,7 @@ impl WslEngine for FakeEngine {
             .lock()
             .expect("lock calls")
             .push(format!("instance_exists:{name}"));
-        Ok(self.instance_exists)
+        Ok(self.instance_exists || self.existing_instances.iter().any(|existing| existing == name))
     }
 
     fn delete_instance(&self, name: &str) -> anyhow::Result<()> {
@@ -69,7 +77,7 @@ impl WslEngine for FakeEngine {
             .lock()
             .expect("lock calls")
             .push(format!("create_from_file:{name}"));
-        if self.fail_create_from_file {
+        if self.fail_create_from_file || self.fail_create_instance.as_deref() == Some(name) {
             anyhow::bail!("create from file failed");
         }
         Ok(())
@@ -118,6 +126,9 @@ impl WslEngine for FakeEngine {
             .lock()
             .expect("lock calls")
             .push(format!("run_script:{instance_name}:{script}"));
+        if self.fail_script_instance.as_deref() == Some(instance_name) {
+            anyhow::bail!("script failed");
+        }
         Ok(())
     }
 
@@ -131,6 +142,9 @@ impl WslEngine for FakeEngine {
             .lock()
             .expect("lock calls")
             .push(format!("wait_for_provisioning:{instance_name}:{timeout_secs}"));
+        if self.fail_provisioning_instance.as_deref() == Some(instance_name) {
+            anyhow::bail!("cloud-init failed");
+        }
         Ok(String::new())
     }
 }
@@ -384,3 +398,6 @@ fn provisioning_timeout_prefers_cli_then_instance_then_default() {
         );
     }
 }
+
+#[path = "dependencies_tests.rs"]
+mod dependencies_tests;
