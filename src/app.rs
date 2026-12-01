@@ -24,6 +24,7 @@ pub struct AppArgs {
 ///
 /// Returns an error if one or more instances fail validation.
 pub fn validate(config: &Config) -> anyhow::Result<()> {
+    config.provisioning_order()?;
     let mut all_valid = true;
     for (name, instance) in &config.instances {
         match validate_instance(instance) {
@@ -44,9 +45,10 @@ pub fn validate(config: &Config) -> anyhow::Result<()> {
 ///
 /// # Errors
 ///
-/// Returns an error if the host is unsupported, an interactive prompt fails,
-/// or WSL environment preparation fails.
+/// Returns an error if dependencies are invalid, the host is unsupported,
+/// an interactive prompt fails, or WSL environment preparation fails.
 pub fn run(mut cfg: AppArgs) -> anyhow::Result<()> {
+    cfg.config.provisioning_order()?;
     ensure_windows()?;
 
     let manager: WslManager = WslManager::new(build_engine(EngineKind::Cli));

@@ -72,3 +72,24 @@ fn reports_error_for_invalid_yaml() {
     let err = load_yaml(&path).expect_err("yaml should be invalid");
     assert!(!err.to_string().is_empty());
 }
+
+#[test]
+fn preserves_declaration_order_and_loads_dependencies() {
+    let dir = tempfile::tempdir().expect("create temp dir");
+    let path = dir.path().join("config.yaml");
+    fs::write(
+        &path,
+        "instances:\n  zebra:\n    depends_on: [alpha]\n  alpha: {}\n  middle: {}\n",
+    )
+    .expect("write config");
+
+    let config = load_yaml(&path).expect("load yaml");
+    assert_eq!(
+        config.instances.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["zebra", "alpha", "middle"]
+    );
+    assert_eq!(config.instances["zebra"].depends_on, ["alpha"]);
+    assert_eq!(config.instances["zebra"].name, "zebra");
+    assert!(config.instances["alpha"].depends_on.is_empty());
+    assert_eq!(config.provisioning_order().unwrap(), ["alpha", "zebra", "middle"]);
+}

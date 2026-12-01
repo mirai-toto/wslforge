@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use indexmap::IndexMap;
 
 use comfy_table::{Attribute, Cell, Color, ColumnConstraint, ContentArrangement, Table, Width};
 
@@ -8,7 +8,7 @@ use console::style;
 
 use crate::wsl::{InstanceResult, Status};
 
-pub fn print_summary(results: &BTreeMap<String, InstanceResult>) {
+pub fn print_summary(results: &IndexMap<String, InstanceResult>) {
     let mut table = Table::new();
     table.set_content_arrangement(ContentArrangement::Dynamic);
     table.set_width(TABLE_WIDTH);

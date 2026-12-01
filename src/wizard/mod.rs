@@ -2,10 +2,11 @@ mod file_path_completer;
 mod navigation;
 mod prompts;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use console::style;
+use indexmap::IndexMap;
 use inquire::{Password, PasswordDisplayMode, Select, Text};
 
 use crate::config::{CloudInitSource, Config, ImageSource, Instance, Proxy, ScriptConfig};
@@ -31,7 +32,7 @@ pub fn run() -> anyhow::Result<Config> {
     eprintln!();
 
     Ok(Config {
-        instances: BTreeMap::from([(name, instance)]),
+        instances: IndexMap::from([(name, instance)]),
     })
 }
 
@@ -257,6 +258,7 @@ impl PromptAnswers {
         let username = self.username.unwrap();
 
         let instance = Instance {
+            depends_on: vec![],
             override_instance: self.override_instance.unwrap(),
             name: instance_name.clone(),
             user_home: match non_empty(username.clone()).as_deref() {

@@ -29,7 +29,9 @@ Provisions two instances:
 | `UbuntuWslDev` | The main dev environment                     |
 | `wsl-vpnkit`   | VPN proxy sidecar (downloaded automatically) |
 
-The `UbuntuWslDev` instance registers `wsl-vpnkit` as a systemd service so it starts automatically.
+The `UbuntuWslDev` instance declares `depends_on: [wsl-vpnkit]`, ensuring the
+sidecar finishes provisioning first even though it is declared later in the
+file. It then registers `wsl-vpnkit` as a systemd service so it starts automatically.
 
 ## config.files.yaml — file and directory transfer
 

@@ -1,5 +1,6 @@
+use indexmap::IndexMap;
 use serde::Deserialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use url::Url;
 
@@ -46,6 +47,8 @@ pub struct ScriptConfig {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Instance {
+    #[serde(default)]
+    pub depends_on: Vec<String>,
     #[serde(default, rename = "override")]
     pub override_instance: bool,
     #[serde(skip)]
@@ -82,5 +85,5 @@ pub struct Instance {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    pub instances: BTreeMap<String, Instance>,
+    pub instances: IndexMap<String, Instance>,
 }

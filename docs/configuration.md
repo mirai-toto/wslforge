@@ -15,6 +15,7 @@ instances:
 | Field                | Description                                                                 | Example / Reference                 |
 | -------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
 | `override`           | Replace existing instance if it exists                                      | `true`                              |
+| `depends_on`         | Instance names that must finish provisioning first                          | see [Ordering and dependencies](#ordering-and-dependencies) |
 | `username`           | Default user                                                                | `wsluser`                           |
 | `password`           | Optional password (hashed for cloud-init)                                   | `root`                              |
 | `install_dir`        | Target install directory                                                    | `%userprofile%/VMs`                 |
@@ -49,6 +50,48 @@ instances:
       type: distro
       name: Ubuntu
 ```
+
+## Ordering and dependencies
+
+Instances without dependencies are provisioned in YAML declaration order.
+Earlier versions sorted instances alphabetically; configs that relied on that
+behavior must now declare their intended order or dependencies explicitly.
+
+Use `depends_on` to name prerequisites, even when they are declared later:
+
+```yaml
+instances:
+  UbuntuDev:
+    depends_on:
+      - wsl-vpnkit
+    image:
+      type: distro
+      name: Ubuntu
+
+  wsl-vpnkit:
+    username: root
+    image:
+      type: file
+      path: "https://github.com/sakai135/wsl-vpnkit/releases/download/v0.4.5/wsl-vpnkit-amd64.wsl"
+```
+
+Here `wsl-vpnkit` is processed before `UbuntuDev`. Scheduling is sequential:
+at each step, WSLForge selects the earliest declared instance whose dependencies
+have finished. Each instance is processed once, even if several instances depend
+on it. The results table follows the resolved provisioning order.
+
+- A dependency finishes cloud-init, file transfers, and post-create scripts
+  before a dependent starts. This is not an application-level health check.
+- An existing instance skipped because `override: false` satisfies its
+  dependents, but its internal setup is not revalidated or updated.
+- If a dependency fails, its dependents are reported as failed with a blocking
+  reason and are not provisioned. This propagates to transitive dependents;
+  unrelated instances can still proceed.
+- Unknown names, self-dependencies, and dependency cycles are rejected by
+  `--validate` and before provisioning prepares or updates WSL.
+- `--dry-run` prints the resolved order and each instance's dependencies without
+  creating instances. A dependency planned for creation does not block its
+  dependents in the dry-run plan.
 
 ## Proxy
 
