@@ -1,0 +1,11 @@
+# Test the local Ubuntu image with .\provision-from-file.ps1 first.
+# WSLForge 1.22.0 does not support .wsl images via image: type: file yet.
+instances:
+  wsl-vpnkit:
+    override: false
+    username: root
+    install_dir: "%userprofile%/VMs"
+    image:
+      type: file
+      path: "https://github.com/sakai135/wsl-vpnkit/releases/download/v0.4.5/wsl-vpnkit-amd64.wsl"
+      #path: "wsl-vpnkit-amd64.wsl"
