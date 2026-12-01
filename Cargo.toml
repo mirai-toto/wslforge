@@ -19,7 +19,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 serde = { version = "1", features = ["derive"] }
-url = { version = "2", features = ["serde"] }
+url = { version = "2.5.9", features = ["serde"] }
 serde_yaml = "0.9"
 log = "0.4"
 encoding_rs = "0.8"

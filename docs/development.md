@@ -60,3 +60,22 @@ Runs the same checks inside a container. Only requires `docker`.
 ```
 
 All check logic lives in `scripts/ci-checks.sh`, called by `scripts/ci-local.Dockerfile`.
+
+## Dependency security
+
+GitHub CI runs `cargo audit` against the committed `Cargo.lock`. Do not regenerate
+the lockfile before auditing: that would check different dependency versions
+from those used by the build.
+
+To check locally and update an affected dependency:
+
+```sh
+cargo audit
+cargo update -p <affected-crate>
+cargo audit
+cargo test --locked --all-features
+```
+
+Commit dependency updates in `Cargo.lock` along with any required `Cargo.toml`
+changes. Vulnerabilities fail CI; informational warnings remain visible but do
+not fail the audit.
