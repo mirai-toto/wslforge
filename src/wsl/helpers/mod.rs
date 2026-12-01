@@ -82,7 +82,11 @@ pub(crate) fn resolve_source_path(path: &SourcePath) -> anyhow::Result<ResolvedP
     match path {
         SourcePath::Local(p) => Ok(ResolvedPath::Local(expand_path(p)?)),
         SourcePath::Remote(url) => {
-            let response = ureq::get(url.as_str())
+            let agent = ureq::AgentBuilder::new()
+                .tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new()?))
+                .build();
+            let response = agent
+                .get(url.as_str())
                 .call()
                 .map_err(|e| anyhow::anyhow!("failed to download '{url}': {e}"))?;
             let mut tmp = tempfile::NamedTempFile::new()?;

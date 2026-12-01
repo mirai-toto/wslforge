@@ -1641,6 +1641,7 @@ dependencies = [
  "inquire",
  "log",
  "minijinja",
+ "native-tls",
  "serde",
  "serde_yaml",
  "sha-crypt",
