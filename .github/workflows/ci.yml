@@ -71,9 +71,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: rustsec/audit-check@v1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@cargo-audit
+      - name: Audit committed dependencies
+        run: cargo audit
+      - name: Verify lockfile is unchanged
+        if: always()
+        run: git diff --exit-code -- Cargo.lock
 
   codeql:
     name: CodeQL
